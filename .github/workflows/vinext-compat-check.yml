@@ -50,3 +50,34 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build with vinext
         run: npm run build:vinext
+      - name: Smoke-test the built Worker locally
+        shell: bash
+        run: |
+          npm run start:vinext -- --host 127.0.0.1 > "$RUNNER_TEMP/vinext-preview.log" 2>&1 &
+          PREVIEW_PID=$!
+          cleanup() { kill "$PREVIEW_PID" 2>/dev/null || true; }
+          trap cleanup EXIT
+          READY=0
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --show-error http://127.0.0.1:4173/ -o "$RUNNER_TEMP/home.html"; then
+              READY=1
+              break
+            fi
+            if ! kill -0 "$PREVIEW_PID" 2>/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          if [ "$READY" -ne 1 ]; then
+            cat "$RUNNER_TEMP/vinext-preview.log"
+            echo "Worker preview did not become ready on port 4173."
+            exit 1
+          fi
+          for route in /privacy /compress-pdf /merge-pdf /engine-inspector; do
+            status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:4173$route")
+            echo "$route -> HTTP $status"
+            case "$status" in
+              2*) ;;
+              *) cat "$RUNNER_TEMP/vinext-preview.log"; exit 1 ;;
+            esac
+          done
