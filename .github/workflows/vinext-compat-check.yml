@@ -45,7 +45,7 @@ jobs:
       - name: Verify existing Next.js production build
         run: npm run build
       - name: Initialize vinext for isolated Cloudflare evaluation
-        run: npx --yes vinext init --skip-check --platform=cloudflare --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender --no-install
+        run: npx --yes vinext init --skip-check --name=pdfnova --platform=cloudflare --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender --no-install
       - name: Install vinext evaluation dependencies
         run: npm install --no-audit --no-fund
       - name: Build with vinext
