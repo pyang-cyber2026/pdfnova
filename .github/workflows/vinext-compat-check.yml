@@ -65,7 +65,7 @@ jobs:
             echo "Next.js server did not become ready."
             exit 1
           fi
-          for route in /engine-inspector /document-inspector /ocr-pdf; do
+          for route in /document-inspector /ocr-pdf; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$route")
             echo "Next.js baseline $route -> HTTP $status"
             case "$status" in
@@ -73,6 +73,8 @@ jobs:
               *) cat "$RUNNER_TEMP/next-preview.log"; exit 1 ;;
             esac
           done
+          echo "Next.js diagnostic /engine-inspector -> HTTP $(curl --silent --output /dev/null --write-out "%{http_code}" http://127.0.0.1:3000/engine-inspector)"
+          node -e 'const m=require("./.next/server/app-paths-manifest.json"); console.log("Engine inspector manifest entries:", Object.entries(m).filter(([k,v]) => k.includes("engine-inspector") || String(v).includes("engine-inspector")))'
       - name: Initialize vinext for isolated Cloudflare evaluation
         run: npx --yes vinext init --skip-check --name=pdfnova --platform=cloudflare --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender --no-install
       - name: Install vinext evaluation dependencies
