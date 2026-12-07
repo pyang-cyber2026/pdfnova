@@ -32,8 +32,14 @@ jobs:
           cache: npm
       - name: Install current locked dependencies
         run: npm ci
-      - name: Apply non-breaking security fixes
-        run: npm audit fix --no-fund
+      - name: Upgrade Next.js and matching ESLint config to audited fixed release
+        run: npm install --save-exact next@16.5.0 eslint-config-next@16.5.0 --no-fund --no-audit
+      - name: Update vulnerable minimatch override
+        run: npm pkg set "overrides.@typescript-eslint/typescript-estree.minimatch=11.0.8"
+      - name: Refresh lockfile and fix remaining transitive advisories
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit fix --no-fund
       - name: Confirm no moderate-or-higher advisories remain
         run: npm audit --audit-level=moderate
       - name: Run existing test suite
