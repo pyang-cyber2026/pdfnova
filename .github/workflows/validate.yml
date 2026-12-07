@@ -2,7 +2,7 @@ name: Validate
 
 on:
   push:
-    branches: [main, prelaunch-brand-transition]
+    branches: [main, prelaunch-brand-transition, cloudflare/vinext-evaluation]
   pull_request:
     branches: [main, fix/task169-vitest-security]
 
