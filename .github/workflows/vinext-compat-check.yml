@@ -85,6 +85,17 @@ jobs:
           node -e 'const m=require("./.next/server/app-paths-manifest.json"); console.log("Engine inspector manifest entries:", Object.entries(m).filter(([k,v]) => k.includes("engine-inspector") || String(v).includes("engine-inspector")))'
       - name: Initialize vinext for isolated Cloudflare evaluation
         run: npx --yes vinext init --skip-check --name=pdfnova --platform=cloudflare --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender --no-install
+      - name: Align Worker compatibility date with bundled local workerd runtime
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = "cloudflare.config.ts";
+          let source = fs.readFileSync(path, "utf8");
+          const updated = source.replace(/compatibilityDate:\s*["'][^"']+["']/, 'compatibilityDate: "2026-12-04"');
+          if (updated === source) throw new Error("Could not find generated compatibilityDate in cloudflare.config.ts");
+          fs.writeFileSync(path, updated);
+          NODE
       - name: Pin patched Cloudflare toolchain and transitive security fixes
         run: |
           npm pkg set "devDependencies.vite=8.3.3"
