@@ -114,6 +114,8 @@ jobs:
           npx tsc --noEmit
       - name: Build with vinext
         run: npm run build:vinext
+      - name: Check Worker bundle size and local startup profile
+        run: npx cf workers check --prebuilt
       - name: Update exact Vite security baseline for the audited toolchain
         shell: bash
         run: |
