@@ -83,6 +83,11 @@ jobs:
           node -e 'const m=require("./.next/server/app-paths-manifest.json"); console.log("Engine inspector manifest entries:", Object.entries(m).filter(([k,v]) => k.includes("engine-inspector") || String(v).includes("engine-inspector")))'
       - name: Initialize vinext for isolated Cloudflare evaluation
         run: npx --yes vinext init --skip-check --name=pdfnova --platform=cloudflare --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender --no-install
+      - name: Pin patched Cloudflare toolchain and transitive security fixes
+        run: |
+          npm pkg set "devDependencies.vite=8.3.3"
+          npm pkg set "overrides.fflate=0.7.5"
+          npm pkg set "overrides.ws=8.23.0"
       - name: Install vinext evaluation dependencies
         run: npm install --no-audit --no-fund
       - name: Audit full vinext dependency tree and record exact package artifacts
