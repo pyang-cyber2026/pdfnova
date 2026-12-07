@@ -26,7 +26,7 @@ concurrency:
 jobs:
   compatibility:
     name: Test Next.js and isolated Cloudflare vinext build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - name: Check out evaluation branch
