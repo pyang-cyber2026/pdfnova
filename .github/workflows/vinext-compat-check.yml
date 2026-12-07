@@ -99,8 +99,6 @@ jobs:
           npm ls next react react-dom vite @cloudflare/vite-plugin vinext @vinext/cloudflare
           node --input-type=commonjs -e 'const l=require("./package-lock.json"); for (const name of ["vite","next","react","react-dom","@cloudflare/vite-plugin","vinext","@vinext/cloudflare"]) { const p=l.packages?.["node_modules/"+name]; if(p) console.log(JSON.stringify({name,version:p.version,resolved:p.resolved,integrity:p.integrity,dev:p.dev??false})); }'
           git status --short
-      - name: Build with vinext
-        run: npm run build:vinext
       - name: Generate Cloudflare Worker types and type-check the configured project
         shell: bash
         run: |
@@ -114,6 +112,8 @@ jobs:
           NODE
           npx cf workers types
           npx tsc --noEmit
+      - name: Build with vinext
+        run: npm run build:vinext
       - name: Update exact Vite security baseline for the audited toolchain
         shell: bash
         run: |
