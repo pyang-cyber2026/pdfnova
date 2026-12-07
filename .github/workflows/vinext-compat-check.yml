@@ -1,0 +1,39 @@
+name: Cloudflare vinext compatibility check
+
+on:
+  push:
+    branches:
+      - "cloudflare/vinext-evaluation"
+    paths:
+      - ".github/workflows/vinext-compat-check.yml"
+      - "package.json"
+      - "package-lock.json"
+      - "next.config.*"
+      - "app/**"
+      - "src/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vinext-compat-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compatibility:
+    name: Scan Next.js compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out evaluation branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run vinext compatibility scanner
+        run: npx --yes vinext check
