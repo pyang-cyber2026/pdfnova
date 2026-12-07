@@ -125,3 +125,9 @@ jobs:
             echo "Engine inspector production guard did not return the expected 404."
             exit 1
           fi
+      - name: Install pinned Playwright browser-test dependency
+        run: npm install --no-save @playwright/test@1.56.1 --no-audit --no-fund
+      - name: Install Chromium for Worker browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Run PDF, QPDF, OCR, form, and workspace browser tests against Worker preview
+        run: npx playwright test --config=playwright.vinext.config.mjs
