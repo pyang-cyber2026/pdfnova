@@ -85,6 +85,13 @@ jobs:
         run: npx --yes vinext init --skip-check --name=pdfnova --platform=cloudflare --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender --no-install
       - name: Install vinext evaluation dependencies
         run: npm install --no-audit --no-fund
+      - name: Audit full vinext dependency tree and record exact package artifacts
+        shell: bash
+        run: |
+          npm audit
+          npm ls next react react-dom vite @cloudflare/vite-plugin vinext @vinext/cloudflare
+          node --input-type=commonjs -e 'const l=require("./package-lock.json"); for (const name of ["vite","next","react","react-dom","@cloudflare/vite-plugin","vinext","@vinext/cloudflare"]) { const p=l.packages?.["node_modules/"+name]; if(p) console.log(JSON.stringify({name,version:p.version,resolved:p.resolved,integrity:p.integrity,dev:p.dev??false})); }'
+          git status --short
       - name: Build with vinext
         run: npm run build:vinext
       - name: Smoke-test the built Worker locally
