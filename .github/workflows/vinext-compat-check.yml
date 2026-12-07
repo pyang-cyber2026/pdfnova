@@ -11,7 +11,9 @@ on:
       - "next.config.*"
       - "app/**"
       - "src/**"
-      - "public/qpdf/**"
+      - "public/**"
+      - "components/**"
+      - "lib/**"
   workflow_dispatch:
 
 permissions:
@@ -23,9 +25,9 @@ concurrency:
 
 jobs:
   compatibility:
-    name: Scan Next.js compatibility
+    name: Test Next.js and isolated Cloudflare vinext build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - name: Check out evaluation branch
         uses: actions/checkout@v4
@@ -36,25 +38,15 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
-      - name: Summarize dependency audit findings (bounded)
-        shell: bash
-        run: |
-          timeout 75s npm audit --json > "$RUNNER_TEMP/npm-audit.json" || true
-          node <<'NODE'
-          const fs = require("node:fs");
-          const p = process.env.RUNNER_TEMP + "/npm-audit.json";
-          try {
-            const a = JSON.parse(fs.readFileSync(p, "utf8"));
-            console.log(JSON.stringify({
-              metadata: a.metadata?.vulnerabilities ?? null,
-              findings: Object.entries(a.vulnerabilities ?? {}).map(([name, v]) => ({
-                name, severity: v.severity, direct: v.isDirect, range: v.range,
-                fixAvailable: v.fixAvailable
-              }))
-            }, null, 2));
-          } catch {
-            console.log("npm audit did not return valid JSON within the time limit; compatibility scan will continue.");
-          }
-          NODE
       - name: Run vinext compatibility scanner
         run: npx --yes vinext check
+      - name: Run existing Vitest suite
+        run: npm test
+      - name: Verify existing Next.js production build
+        run: npm run build
+      - name: Initialize vinext for isolated Cloudflare evaluation
+        run: npx --yes vinext init --skip-check --platform=cloudflare --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender --no-install
+      - name: Install vinext evaluation dependencies
+        run: npm install
+      - name: Build with vinext
+        run: npm run build:vinext
