@@ -9,6 +9,8 @@ on:
       - "package.json"
       - "package-lock.json"
       - "next.config.*"
+      - "tsconfig.json"
+      - "scripts/**"
       - "app/**"
       - "src/**"
       - "public/**"
@@ -17,7 +19,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: vinext-compat-${{ github.ref }}
@@ -99,6 +101,41 @@ jobs:
           git status --short
       - name: Build with vinext
         run: npm run build:vinext
+      - name: Generate Cloudflare Worker types and type-check the configured project
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const tsconfig = JSON.parse(fs.readFileSync("tsconfig.json", "utf8"));
+          if (!tsconfig.include.includes(".cloudflare/types")) {
+            tsconfig.include.push(".cloudflare/types");
+            fs.writeFileSync("tsconfig.json", JSON.stringify(tsconfig, null, 2) + "\n");
+          }
+          NODE
+          npx cf workers types
+          npx tsc --noEmit
+      - name: Update exact Vite security baseline for the audited toolchain
+        shell: bash
+        run: |
+          cat > scripts/checkViteSecurityBaseline.mjs <<'NODE'
+          import {readFileSync} from "node:fs";
+          import assert from "node:assert/strict";
+          const pkg=JSON.parse(readFileSync("package.json","utf8"));
+          const lock=JSON.parse(readFileSync("package-lock.json","utf8"));
+          const secure="8.3.3";
+          assert.equal(pkg.devDependencies?.vite,secure,
+            "Vite must remain exactly pinned to security-patched 8.3.3.");
+          assert.equal(lock.packages?.[""]?.devDependencies?.vite,secure,
+            "Root lockfile Vite pin differs from manifest.");
+          const resolved=lock.packages?.["node_modules/vite"];
+          assert.equal(resolved?.version,secure,"Installed Vite version is not patched.");
+          assert.equal(resolved?.resolved,"https://registry.npmjs.org/vite/-/vite-8.3.3.tgz");
+          assert.equal(resolved?.integrity,
+            "sha512-cTAldKPImjg6c+gk48U19POPn3GCBzZwpdsN8ZMEEcbpes+6/wvfqUd0C2y3qYY4wsj8PwgFwrZ/1jBPVttMSg==",
+            "Vite npm registry integrity is not the reviewed patched artifact.");
+          console.log("Vite security baseline: patched, exact-pinned 8.3.3; complete toolchain audit is required.");
+          NODE
+          node scripts/checkViteSecurityBaseline.mjs
       - name: Smoke-test the built Worker locally
         shell: bash
         run: |
@@ -143,3 +180,19 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run PDF, QPDF, OCR, form, and workspace browser tests against Worker preview
         run: npx playwright test --config=playwright.vinext.config.mjs
+      - name: Commit tested Cloudflare Worker configuration to evaluation branch
+        if: success()
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json vite.config.ts cloudflare.config.ts .gitignore tsconfig.json scripts/checkViteSecurityBaseline.mjs
+          if git diff --cached --quiet; then
+            echo "No generated Cloudflare configuration changes to commit."
+            exit 0
+          fi
+          git diff --cached --stat
+          git commit -m "build: add audited Cloudflare Workers configuration"
+          git fetch origin cloudflare/vinext-evaluation
+          git rebase origin/cloudflare/vinext-evaluation
+          git push origin HEAD:cloudflare/vinext-evaluation
