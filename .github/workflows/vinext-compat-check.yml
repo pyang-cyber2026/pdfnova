@@ -44,6 +44,35 @@ jobs:
         run: npm test
       - name: Verify existing Next.js production build
         run: npm run build
+      - name: Smoke-test original Next.js server route baseline
+        shell: bash
+        run: |
+          npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/next-preview.log" 2>&1 &
+          NEXT_PID=$!
+          cleanup() { kill "$NEXT_PID" 2>/dev/null || true; }
+          trap cleanup EXIT
+          READY=0
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/ -o "$RUNNER_TEMP/next-home.html"; then
+              READY=1
+              break
+            fi
+            if ! kill -0 "$NEXT_PID" 2>/dev/null; then break; fi
+            sleep 2
+          done
+          if [ "$READY" -ne 1 ]; then
+            cat "$RUNNER_TEMP/next-preview.log"
+            echo "Next.js server did not become ready."
+            exit 1
+          fi
+          for route in /engine-inspector /document-inspector /ocr-pdf; do
+            status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$route")
+            echo "Next.js baseline $route -> HTTP $status"
+            case "$status" in
+              2*) ;;
+              *) cat "$RUNNER_TEMP/next-preview.log"; exit 1 ;;
+            esac
+          done
       - name: Initialize vinext for isolated Cloudflare evaluation
         run: npx --yes vinext init --skip-check --name=pdfnova --platform=cloudflare --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender --no-install
       - name: Install vinext evaluation dependencies
