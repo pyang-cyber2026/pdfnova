@@ -1,0 +1,63 @@
+name: Dependency security audit
+
+on:
+  push:
+    branches:
+      - "cloudflare/vinext-evaluation"
+    paths:
+      - "package-lock.json"
+      - ".github/workflows/dependency-security-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Audit locked npm dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out evaluation branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run bounded npm audit
+        shell: bash
+        run: |
+          set +e
+          timeout 180s npm audit --json > "$RUNNER_TEMP/npm-audit.json"
+          AUDIT_EXIT=$?
+          set -e
+          if [ -s "$RUNNER_TEMP/npm-audit.json" ]; then
+            node - "$RUNNER_TEMP/npm-audit.json" <<'NODE'
+          const fs = require("node:fs");
+          const report = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          const meta = report.metadata?.vulnerabilities || {};
+          console.log("Vulnerability totals:", JSON.stringify(meta));
+          for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+            console.log(JSON.stringify({
+              package: name,
+              severity: item.severity,
+              direct: item.isDirect,
+              range: item.range,
+              fixAvailable: item.fixAvailable
+            }));
+          }
+          NODE
+          else
+            echo "npm audit returned no JSON report (exit $AUDIT_EXIT); check network or registry availability."
+          fi
+          if [ "$AUDIT_EXIT" -eq 124 ]; then
+            echo "npm audit timed out after 180 seconds."
+            exit 1
+          fi
+          if [ "$AUDIT_EXIT" -ne 0 ] && [ -s "$RUNNER_TEMP/npm-audit.json" ]; then
+            echo "npm audit found advisories; report is diagnostic and requires triage."
+          fi
