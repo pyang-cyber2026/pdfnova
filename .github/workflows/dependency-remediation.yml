@@ -35,13 +35,15 @@ jobs:
       - name: Upgrade Next.js and matching ESLint config to audited fixed release
         run: npm install --save-exact next@16.5.0 eslint-config-next@16.5.0 --no-fund --no-audit
       - name: Update vulnerable minimatch override
-        run: npm pkg set "overrides.@typescript-eslint/typescript-estree.minimatch=11.0.8"
+        run: npm pkg set "overrides.@typescript-eslint/typescript-estree.minimatch=11.0.10"
       - name: Refresh lockfile and fix remaining transitive advisories
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm audit fix --no-fund
+          timeout 180s npm audit fix --no-fund || true
       - name: Confirm no moderate-or-higher advisories remain
-        run: npm audit --audit-level=moderate
+        run: |
+          timeout 180s npm audit --audit-level=moderate
+          npm ls next eslint-config-next minimatch
       - name: Run existing test suite
         run: npm test
       - name: Verify Next.js production build
