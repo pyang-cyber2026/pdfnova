@@ -66,6 +66,8 @@ jobs:
         run: |
           timeout 180s npm audit
           npm ls next eslint-config-next minimatch vite fflate ws react react-dom react-server-dom-webpack vinext @vinext/cloudflare @cloudflare/vite-plugin @vitejs/plugin-react @vitejs/plugin-rsc cf
+      - name: Verify Vitest is isolated from the Cloudflare Vite plugin
+        run: npm ls vitest vite
       - name: Run existing test suite
         run: npm test
       - name: Verify Next.js production build
