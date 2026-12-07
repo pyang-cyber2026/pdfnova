@@ -1,0 +1,56 @@
+name: Remediate dependency advisories
+
+on:
+  push:
+    branches:
+      - "cloudflare/vinext-evaluation"
+    paths:
+      - ".github/workflows/dependency-remediation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dependency-remediation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  remediate:
+    name: Fix available npm advisories and validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out evaluation branch
+        uses: actions/checkout@v4
+        with:
+          ref: cloudflare/vinext-evaluation
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install current locked dependencies
+        run: npm ci
+      - name: Apply non-breaking security fixes
+        run: npm audit fix --no-fund
+      - name: Confirm no moderate-or-higher advisories remain
+        run: npm audit --audit-level=moderate
+      - name: Run existing test suite
+        run: npm test
+      - name: Verify Next.js production build
+        run: npm run build
+      - name: Recheck vinext compatibility
+        run: npx --yes vinext check
+      - name: Commit verified dependency updates
+        shell: bash
+        run: |
+          if git diff --quiet -- package.json package-lock.json; then
+            echo "No dependency files changed; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "fix: apply available dependency security updates"
+          git push origin HEAD:cloudflare/vinext-evaluation
