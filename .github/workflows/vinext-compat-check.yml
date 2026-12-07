@@ -73,7 +73,13 @@ jobs:
               *) cat "$RUNNER_TEMP/next-preview.log"; exit 1 ;;
             esac
           done
-          echo "Next.js diagnostic /engine-inspector -> HTTP $(curl --silent --output /dev/null --write-out "%{http_code}" http://127.0.0.1:3000/engine-inspector)"
+          diagnostic_status=$(curl --silent --output /dev/null --write-out "%{http_code}" http://127.0.0.1:3000/engine-inspector)
+          echo "Next.js /engine-inspector -> HTTP $diagnostic_status (expected 404: production guard intentionally hides this development inspector)"
+          if [ "$diagnostic_status" != "404" ]; then
+            cat "$RUNNER_TEMP/next-preview.log"
+            echo "Engine inspector production guard did not return the expected 404."
+            exit 1
+          fi
           node -e 'const m=require("./.next/server/app-paths-manifest.json"); console.log("Engine inspector manifest entries:", Object.entries(m).filter(([k,v]) => k.includes("engine-inspector") || String(v).includes("engine-inspector")))'
       - name: Initialize vinext for isolated Cloudflare evaluation
         run: npx --yes vinext init --skip-check --name=pdfnova --platform=cloudflare --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender --no-install
@@ -113,4 +119,9 @@ jobs:
             esac
           done
           diagnostic_status=$(curl --silent --output /dev/null --write-out "%{http_code}" http://127.0.0.1:4173/engine-inspector)
-          echo "DIAGNOSTIC /engine-inspector -> HTTP $diagnostic_status (tracked separately; known route discrepancy)"
+          echo "Worker /engine-inspector -> HTTP $diagnostic_status (expected 404: production guard intentionally hides this development inspector)"
+          if [ "$diagnostic_status" != "404" ]; then
+            cat "$RUNNER_TEMP/vinext-preview.log"
+            echo "Engine inspector production guard did not return the expected 404."
+            exit 1
+          fi
