@@ -24,10 +24,15 @@
     "v4:blind-reference": "node scripts/prepareRelease37BlindReference.mjs",
     "v4:blind-pair": "node scripts/prepareRelease85BlindPair.mjs",
     "v4:compare-blind": "node scripts/compareRelease85BlindAnnotations.mjs",
-    "test:v4:blind-pair": "node --test scripts/__tests__/release85BlindAgreement.nodecheck.mjs"
+    "test:v4:blind-pair": "node --test scripts/__tests__/release85BlindAgreement.nodecheck.mjs",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "vite build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
+    "@vinext/cloudflare": "latest",
     "docx": "^9.7.1",
     "file-saver": "^2.0.5",
     "jszip": "^3.10.1",
@@ -38,23 +43,29 @@
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.2.108",
     "qpdf-run": "^0.2.1",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
+    "react": "latest",
+    "react-dom": "latest",
+    "react-server-dom-webpack": "latest",
     "sonner": "^2.0.7",
-    "tesseract.js": "^7.0.0"
+    "tesseract.js": "^7.0.0",
+    "vinext": "latest"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.0-rc.0",
     "@tailwindcss/postcss": "^4",
     "@types/file-saver": "^2.0.7",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "latest",
+    "@vitejs/plugin-rsc": "latest",
+    "cf": "latest",
     "eslint": "^9",
     "eslint-config-next": "16.5.0",
     "fast-glob": "file:vendor/next-eslint-glob",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vite": "8.2.4",
+    "vite": "8.3.3",
     "vitest": "4.1.12"
   },
   "overrides": {
@@ -63,6 +74,9 @@
     "@typescript-eslint/typescript-estree": {
       "minimatch": "11.0.10"
     },
-    "zod": "4.6.7"
-  }
+    "zod": "4.6.7",
+    "fflate": "0.7.5",
+    "ws": "8.23.0"
+  },
+  "type": "module"
 }

@@ -63,3 +63,6 @@ next-env.d.ts
 
 # Ephemeral corrected ICDAR PDFs + annotations, never commit user/reference bytes
 benchmarks/icdar/private/
+/dist/
+.vinext/
+.cloudflare/
